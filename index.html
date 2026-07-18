@@ -2,479 +2,493 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>魔方拼圖 Cube Blast</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>魔方消消樂｜Cube Block Puzzle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg-0:#141726;
-    --bg-1:#1d2138;
-    --panel:#232846;
-    --panel-edge:#2f355a;
-    --ink:#eef0ff;
-    --ink-dim:#9aa0c8;
-    --accent:#7c8cff;
-    --good:#59d98e;
-    --bad:#ff6b7a;
+    --bg-top:#eef0ff;
+    --bg-bottom:#dfe6ff;
+    --panel:#ffffff;
+    --panel-edge:#d9deff;
+    --ink:#33345a;
+    --ink-soft:#7678a3;
+    --accent:#7c6cf0;
+    --accent-soft:#a99cff;
+    --good:#43c98f;
+    --bad:#ef6f8e;
 
-    --cube-white:#f4f6fb;
-    --cube-yellow:#ffd400;
-    --cube-red:#e6362a;
-    --cube-orange:#ff8a1e;
-    --cube-blue:#2166e0;
-    --cube-green:#12a852;
+    --plastic:#1c1d34;
+    --plastic-light:#2b2c4c;
+    --plastic-shadow:#101124;
+    --cell-empty:#eceffb;
+    --cell-empty-edge:#dde1f7;
 
-    --cell-gap: clamp(3px, 0.7vmin, 6px);
-    --cell-size: clamp(30px, 8.6vmin, 54px);
-    --radius: 10px;
+    --c-red:#ff5b52;
+    --c-red-d:#c8231d;
+    --c-orange:#ffa03f;
+    --c-orange-d:#c9660a;
+    --c-yellow:#ffd83f;
+    --c-yellow-d:#d69c00;
+    --c-green:#3fdd7d;
+    --c-green-d:#0f9e4c;
+    --c-blue:#4a9dff;
+    --c-blue-d:#1560c9;
+    --c-purple:#c07bff;
+    --c-purple-d:#8a2fe0;
+
+    --cell: clamp(26px, 9.6vmin, 50px);
+    --tcell: clamp(13px, 4.6vmin, 22px);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    height:100dvh;
+    overflow:hidden;
+    overscroll-behavior:none;
+    touch-action:none;
+    background:
+      radial-gradient(circle at 15% 8%, #ffffff 0%, transparent 45%),
+      radial-gradient(circle at 88% 92%, #ffffff 0%, transparent 40%),
+      linear-gradient(160deg,var(--bg-top),var(--bg-bottom));
+    font-family:'Nunito',sans-serif;
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    padding:max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .app{
+    flex:1;
+    min-height:0;
+    width:100%;
+    max-width:520px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .hud{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+  }
+  .stat{
+    background:var(--panel);
+    border:2px solid var(--panel-edge);
+    border-radius:13px;
+    padding:6px 16px;
+    text-align:center;
+    box-shadow:0 3px 0 var(--panel-edge);
+    min-width:66px;
+  }
+  .stat .label{font-size:10px;color:var(--ink-soft);font-weight:700;letter-spacing:1px;}
+  .stat .value{font-family:'Baloo 2',sans-serif;font-size:19px;font-weight:700;color:var(--accent);line-height:1.15;}
+  button.pill{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    border-radius:13px;
+    cursor:pointer;
+    box-shadow:0 3px 0 #5d4fd1;
+    transition:transform .08s ease;
+  }
+  button.pill:active{transform:translateY(3px);box-shadow:0 0 0 #5d4fd1;}
+  button.pill.ghost{
+    background:#fff;
+    color:var(--accent);
+    border:2px solid var(--accent-soft);
+    box-shadow:0 3px 0 var(--panel-edge);
+    width:44px;height:44px;
+    font-size:18px;
+    display:flex;align-items:center;justify-content:center;
+    padding:0;
   }
 
-  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  .board-wrap{
+    flex:1;
+    min-height:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .stage{
+    position:relative;
+    background:linear-gradient(150deg,var(--plastic-light),var(--plastic));
+    border-radius:20px;
+    padding:8px;
+    box-shadow:
+      0 8px 0 var(--plastic-shadow),
+      0 16px 26px rgba(20,20,50,.28),
+      inset 0 1px 0 rgba(255,255,255,.15);
+  }
 
-  html,body{ height:100%; }
-  body{
-    margin:0;
-    min-height:100vh;
-    background:
-      radial-gradient(1100px 700px at 15% -10%, #2a2f56 0%, transparent 60%),
-      radial-gradient(900px 600px at 110% 10%, #1c2b4a 0%, transparent 55%),
-      linear-gradient(180deg, var(--bg-0), var(--bg-1) 60%, #10121f 100%);
-    color:var(--ink);
-    font-family:'Nunito', system-ui, sans-serif;
+  #board{
+    display:grid;
+    grid-template-columns:repeat(8,var(--cell));
+    grid-template-rows:repeat(8,var(--cell));
+    gap:3px;
+    position:relative;
+    touch-action:none;
+  }
+  .cell{
+    width:var(--cell);
+    height:var(--cell);
+    background:var(--cell-empty);
+    border-radius:7px;
+    position:relative;
+    overflow:visible;
+    box-shadow:inset 0 0 0 1px var(--cell-empty-edge), inset 0 2px 3px rgba(20,20,60,.06);
+    transition:background .08s ease;
+  }
+  .cell .sticker{
+    position:absolute;
+    inset:2px;
+    border-radius:6px;
+    background:var(--fill,#ccc);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.55),
+      inset 0 -3px 5px rgba(0,0,0,.22),
+      0 1px 2px rgba(0,0,0,.25);
+  }
+  .cell .sticker::before{
+    content:"";
+    position:absolute;
+    top:8%;left:10%;
+    width:46%;height:34%;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(255,255,255,.65), rgba(255,255,255,0) 70%);
+  }
+  .cell.preview-ok{background:#c9f3de;}
+  .cell.preview-ok .ghost-sticker{
+    position:absolute;inset:3px;border-radius:6px;
+    background:var(--good);opacity:.6;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);
+  }
+  .cell.preview-bad{background:#fad3dc;}
+  .cell.preview-bad .ghost-sticker{
+    position:absolute;inset:3px;border-radius:6px;
+    background:var(--bad);opacity:.6;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);
+  }
+  .cell.flash .sticker{
+    animation:flashpop .4s ease forwards;
+  }
+  @keyframes flashpop{
+    0%{filter:brightness(1);transform:scale(1);}
+    30%{filter:brightness(2.4);transform:scale(1.18);}
+    100%{filter:brightness(3);transform:scale(0);opacity:0;}
+  }
+  .cell.flash{ animation:cellpulse .4s ease; }
+  @keyframes cellpulse{
+    0%{background:var(--cell-empty);}
+    30%{background:#fff9e0;}
+    100%{background:var(--cell-empty);}
+  }
+  .shock-ring{
+    position:absolute;
+    border-radius:50%;
+    border:3px solid rgba(255,255,255,.85);
+    pointer-events:none;
+    z-index:39;
+    animation:ring-out .5s ease-out forwards;
+  }
+  @keyframes ring-out{
+    0%{width:6px;height:6px;margin:-3px 0 0 -3px;opacity:.9;}
+    100%{width:70px;height:70px;margin:-35px 0 0 -35px;opacity:0;}
+  }
+  .confetti{
+    position:absolute;
+    pointer-events:none;
+    z-index:40;
+    border-radius:2px;
+    animation:confetti-fly .7s ease-out forwards;
+  }
+  @keyframes confetti-fly{
+    0%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1;}
+    100%{transform:var(--fly) rotate(var(--spin,220deg)) scale(.4);opacity:0;}
+  }
+
+  .star{
+    position:absolute;
+    pointer-events:none;
+    z-index:41;
+    font-size:16px;
+    animation:star-pop .55s ease-out forwards;
+  }
+  @keyframes star-pop{
+    0%{transform:scale(0) rotate(0deg);opacity:1;}
+    40%{transform:scale(1.3) rotate(40deg);opacity:1;}
+    100%{transform:scale(.3) rotate(90deg) translateY(-18px);opacity:0;}
+  }
+
+  .tray{
+    flex:0 0 auto;
     display:flex;
     justify-content:center;
-    padding: 18px 12px 40px;
-    overflow-x:hidden;
-  }
-
-  .app{ width:100%; max-width:560px; display:flex; flex-direction:column; align-items:center; gap:14px; }
-
-  /* ---------- Header ---------- */
-  .topbar{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; }
-
-  .brand{ display:flex; align-items:center; gap:10px; }
-  .brand-title{
-    font-family:'Fredoka', sans-serif;
-    font-weight:700;
-    font-size: clamp(20px, 5vmin, 26px);
-    letter-spacing:0.5px;
-    background: linear-gradient(90deg, var(--cube-yellow), var(--cube-orange) 35%, var(--cube-red) 55%, var(--cube-blue) 80%, var(--cube-green));
-    -webkit-background-clip:text; background-clip:text; color:transparent;
-  }
-  .brand-sub{ font-size:11px; color:var(--ink-dim); margin-top:-2px; }
-
-  .cube-logo{ width:34px; height:34px; perspective:220px; flex:none; }
-  .cube-logo .c{ width:100%; height:100%; position:relative; transform-style:preserve-3d; animation: spin 7s linear infinite; }
-  .cube-logo .f{ position:absolute; inset:0; border-radius:6px; border:2px solid #10121f; }
-  .cube-logo .f1{ background:var(--cube-red); transform: rotateY(0deg) translateZ(17px); }
-  .cube-logo .f2{ background:var(--cube-blue); transform: rotateY(90deg) translateZ(17px); }
-  .cube-logo .f3{ background:var(--cube-yellow); transform: rotateX(90deg) translateZ(17px); }
-  @keyframes spin{ from{ transform:rotateX(-18deg) rotateY(0deg);} to{ transform:rotateX(-18deg) rotateY(360deg);} }
-
-  .scorebox{
-    display:flex; gap:8px;
-  }
-  .score-pill{
-    background:var(--panel); border:1px solid var(--panel-edge);
-    border-radius:14px; padding:6px 12px; text-align:center; min-width:64px;
-  }
-  .score-pill .lbl{ font-size:10px; color:var(--ink-dim); font-weight:800; letter-spacing:0.5px; }
-  .score-pill .val{ font-family:'Fredoka', sans-serif; font-size:18px; font-weight:600; }
-
-  /* ---------- Board ---------- */
-  .board-frame{
-    position:relative;
-    padding: 12px;
-    border-radius: 22px;
-    background: linear-gradient(155deg, #23273f, #14172a);
-    border: 1px solid #333a63;
-    box-shadow:
-      0 18px 40px -14px rgba(0,0,0,0.6),
-      inset 0 1px 0 rgba(255,255,255,0.05);
-  }
-
-  .board{
-    position:relative;
-    display:grid;
-    grid-template-columns: repeat(8, var(--cell-size));
-    grid-template-rows: repeat(8, var(--cell-size));
-    gap: var(--cell-gap);
-    padding: var(--cell-gap);
-    background:#0f1122;
-    border-radius:14px;
-    box-shadow: inset 0 2px 10px rgba(0,0,0,0.6);
-  }
-
-  .cell{
-    border-radius: 7px;
-    background:#1a1d34;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
-    position:relative;
-    transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
-  }
-  .cell.filled{
-    box-shadow:
-      inset 0 -4px 6px rgba(0,0,0,0.28),
-      inset 0 3px 4px rgba(255,255,255,0.45),
-      0 0 0 1px rgba(0,0,0,0.35);
-  }
-  .cell.preview-valid{ box-shadow: inset 0 0 0 2px var(--good), 0 0 10px rgba(89,217,142,0.5); background:rgba(89,217,142,0.12); transform: scale(1.04); }
-  .cell.preview-invalid{ box-shadow: inset 0 0 0 2px var(--bad), 0 0 10px rgba(255,107,122,0.4); background:rgba(255,107,122,0.10); }
-  .cell.clearing{ animation: pop-clear 0.38s ease forwards; }
-  @keyframes pop-clear{
-    0%{ transform:scale(1); filter:brightness(1.6) saturate(1.3); }
-    60%{ transform:scale(1.18); filter:brightness(2.1) saturate(1.6); }
-    100%{ transform:scale(0.2); filter:brightness(2.4); opacity:0; }
-  }
-
-  /* ---------- Tray ---------- */
-  .tray{
-    width:100%;
-    display:grid;
-    grid-template-columns: repeat(3, 1fr);
     gap:10px;
+    padding:8px 6px calc(6px + env(safe-area-inset-bottom));
   }
-  .slot{
-    background: var(--panel);
-    border:1px solid var(--panel-edge);
+  .piece-slot{
+    background:linear-gradient(150deg,var(--plastic-light),var(--plastic));
     border-radius:16px;
-    min-height: calc(var(--cell-size) * 2.3);
-    display:flex; align-items:center; justify-content:center;
-    position:relative;
+    padding:8px;
+    box-shadow:0 5px 0 var(--plastic-shadow), inset 0 1px 0 rgba(255,255,255,.15);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 1 auto;
+    width:calc(var(--tcell)*4 + 26px);
+    height:calc(var(--tcell)*4 + 20px);
     cursor:grab;
-    transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.15s ease;
+    user-select:none;
+    touch-action:none;
+    position:relative;
+    transition:opacity .15s, transform .12s;
   }
-  .slot.empty{ visibility:hidden; }
-  .slot.selected{ box-shadow: 0 0 0 2px var(--accent), 0 8px 18px -6px rgba(124,140,255,0.55); transform: translateY(-2px); }
-  .slot.dragging-src{ opacity:0.25; }
-  .slot.shake{ animation: shake 0.34s ease; }
-  @keyframes shake{
-    0%,100%{ transform:translateX(0); }
-    20%{ transform:translateX(-6px); }
-    40%{ transform:translateX(6px); }
-    60%{ transform:translateX(-4px); }
-    80%{ transform:translateX(4px); }
+  .piece-slot:active{ transform:scale(.96); }
+  .piece-slot.empty{opacity:.2;pointer-events:none;box-shadow:none;background:rgba(0,0,0,.06);}
+  .piece-slot .piece-grid{
+    display:grid;
+    position:relative;
   }
-
-  .mini-grid{ display:grid; gap:3px; }
-  .mini-cell{ width: calc(var(--cell-size) * 0.42); height: calc(var(--cell-size) * 0.42); border-radius:5px; visibility:hidden; }
-  .mini-cell.on{ visibility:visible; box-shadow: inset 0 -3px 4px rgba(0,0,0,0.28), inset 0 2px 3px rgba(255,255,255,0.5), 0 0 0 1px rgba(0,0,0,0.3); }
-
-  /* ---------- Drag ghost ---------- */
-  #ghost{
-    position:fixed; top:0; left:0; pointer-events:none; z-index:60;
-    display:grid; gap: var(--cell-gap);
-    opacity:0; transform: translate(-1000px,-1000px) scale(1.08);
-    filter: drop-shadow(0 10px 16px rgba(0,0,0,0.45));
+  .piece-slot .pcell{
+    width:var(--tcell);
+    height:var(--tcell);
+    border-radius:5px;
+    position:relative;
   }
-  #ghost .gcell{ width:var(--cell-size); height:var(--cell-size); border-radius:7px; visibility:hidden; }
-  #ghost .gcell.on{ visibility:visible; box-shadow: inset 0 -4px 6px rgba(0,0,0,0.28), inset 0 3px 4px rgba(255,255,255,0.5), 0 0 0 1px rgba(0,0,0,0.3); }
-
-  /* ---------- Particles / combo text ---------- */
-  #fxLayer{ position:fixed; inset:0; pointer-events:none; z-index:70; overflow:hidden; }
-  .spark{ position:absolute; font-size:16px; will-change:transform,opacity; animation: spark-fly var(--dur,0.7s) ease-out forwards; }
-  @keyframes spark-fly{
-    0%{ transform:translate(0,0) scale(0.6) rotate(0deg); opacity:1; }
-    100%{ transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(var(--rot)); opacity:0; }
+  .piece-slot .pcell.filled{
+    background:var(--fill,#ccc);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.55),
+      inset 0 -2px 4px rgba(0,0,0,.22),
+      0 1px 2px rgba(0,0,0,.3);
   }
-  .combo-text{
-    position:absolute; font-family:'Fredoka', sans-serif; font-weight:700;
-    color:#fff; text-shadow:0 2px 8px rgba(0,0,0,0.5);
-    animation: combo-pop 0.9s ease forwards;
-    white-space:nowrap;
+  .piece-slot .pcell.filled::after{
+    content:"";
+    position:absolute;
+    top:10%;left:12%;
+    width:44%;height:32%;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(255,255,255,.6), rgba(255,255,255,0) 70%);
   }
-  @keyframes combo-pop{
-    0%{ transform: translateY(0) scale(0.6); opacity:0; }
-    18%{ transform: translateY(-6px) scale(1.15); opacity:1; }
-    35%{ transform: translateY(-10px) scale(1); opacity:1; }
-    100%{ transform: translateY(-46px) scale(1); opacity:0; }
+  .rotate-badge{
+    position:absolute;
+    top:-8px;right:-8px;
+    background:var(--accent);
+    color:#fff;
+    width:24px;height:24px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;
+    box-shadow:0 2px 0 #5d4fd1, 0 0 0 2px #fff;
   }
 
-  /* ---------- Game over overlay ---------- */
+  .dragging-piece{
+    position:fixed;
+    z-index:200;
+    pointer-events:none;
+    display:grid;
+    opacity:.95;
+    filter:drop-shadow(0 10px 14px rgba(20,20,60,.35));
+  }
+  .dragging-piece .pcell.filled{
+    border-radius:5px;
+    background:var(--fill,#ccc);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.55),
+      inset 0 -3px 5px rgba(0,0,0,.22);
+  }
+
+  .toast{
+    position:fixed;
+    top:18px;left:50%;
+    transform:translateX(-50%) translateY(-30px);
+    background:var(--ink);
+    color:#fff;
+    padding:8px 18px;
+    border-radius:12px;
+    font-weight:700;
+    font-size:14px;
+    opacity:0;
+    transition:all .25s ease;
+    z-index:300;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
   .overlay{
-    position:fixed; inset:0; background:rgba(10,11,20,0.72);
-    backdrop-filter: blur(3px);
-    display:flex; align-items:center; justify-content:center;
-    z-index:80; opacity:0; pointer-events:none; transition:opacity 0.25s ease;
+    position:fixed;inset:0;
+    background:rgba(50,50,90,.55);
+    display:none;
+    align-items:center;justify-content:center;
+    z-index:400;
   }
-  .overlay.show{ opacity:1; pointer-events:auto; }
-  .overlay-card{
-    background: linear-gradient(160deg, #262b4a, #171a2e);
-    border:1px solid var(--panel-edge);
-    border-radius:20px; padding:28px 26px; text-align:center; width:min(320px, 86vw);
-    box-shadow:0 30px 60px -20px rgba(0,0,0,0.7);
-    transform: translateY(10px) scale(0.96);
-    transition: transform 0.25s ease;
+  .overlay.show{display:flex;}
+  .overlay .card{
+    background:#fff;
+    border-radius:20px;
+    padding:28px 30px;
+    text-align:center;
+    box-shadow:0 12px 30px rgba(0,0,0,.25);
+    max-width:300px;
   }
-  .overlay.show .overlay-card{ transform: translateY(0) scale(1); }
-  .overlay-card h2{ font-family:'Fredoka', sans-serif; margin:0 0 6px; font-size:24px; }
-  .overlay-card p{ color:var(--ink-dim); margin:0 0 18px; font-size:14px; }
-  .overlay-card .final-score{ font-family:'Fredoka', sans-serif; font-size:38px; margin:6px 0 18px; }
-  .btn{
-    font-family:'Fredoka', sans-serif; font-weight:600; font-size:15px;
-    border:none; border-radius:14px; padding:12px 22px; cursor:pointer;
-    background: linear-gradient(180deg, #8b98ff, #6a78f0);
-    color:#12142a; box-shadow:0 8px 18px -6px rgba(124,140,255,0.6);
+  .overlay .card h2{
+    font-family:'Baloo 2',sans-serif;
+    color:var(--bad);
+    margin:0 0 6px;
+    font-size:26px;
   }
-  .btn:active{ transform: translateY(1px); }
-
-  .hint{ font-size:12px; color:var(--ink-dim); text-align:center; line-height:1.5; }
-  .muted-btn{
-    background:transparent; border:1px solid var(--panel-edge); color:var(--ink-dim);
-    border-radius:12px; padding:6px 10px; font-size:12px; cursor:pointer; font-family:'Nunito',sans-serif; font-weight:700;
-  }
-
+  .overlay .card p{color:var(--ink-soft);margin:0 0 16px;font-size:14px;}
 </style>
 </head>
 <body>
 
-  <div class="app">
-    <div class="topbar">
-      <div class="brand">
-        <div class="cube-logo"><div class="c">
-          <div class="f f1"></div><div class="f f2"></div><div class="f f3"></div>
-        </div></div>
-        <div>
-          <div class="brand-title">魔方拼圖</div>
-          <div class="brand-sub">把方塊拼進格子，湊滿一整排就會消除</div>
-        </div>
-      </div>
-      <div class="scorebox">
-        <div class="score-pill">
-          <div class="lbl">分數</div>
-          <div class="val" id="scoreVal">0</div>
-        </div>
-        <div class="score-pill">
-          <div class="lbl">最高</div>
-          <div class="val" id="bestVal">0</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="board-frame">
-      <div class="board" id="board"></div>
-    </div>
-
-    <div class="tray" id="tray"></div>
-
-    <div class="hint">拖曳下方方塊放進格框，或點一下方塊再點格子放置 · 方塊不能旋轉，湊滿橫排或直排就會可愛地消失 ✨</div>
-
-    <button class="muted-btn" id="restartBtn" type="button">重新開始</button>
+<div class="app">
+  <div class="hud">
+    <div class="stat"><div class="label">分數</div><div class="value" id="scoreVal">0</div></div>
+    <div class="stat"><div class="label">連消</div><div class="value" id="comboVal">0</div></div>
+    <button class="pill ghost" id="restartBtn" aria-label="重新開始">↺</button>
   </div>
 
-  <div id="ghost"></div>
-  <div id="fxLayer"></div>
-
-  <div class="overlay" id="overlay">
-    <div class="overlay-card">
-      <h2>方塊放不下了 😿</h2>
-      <p>框架裡已經沒有空間放下剩下的方塊了</p>
-      <div class="final-score" id="finalScore">0</div>
-      <button class="btn" id="retryBtn" type="button">再玩一次</button>
+  <div class="board-wrap">
+    <div class="stage">
+      <div id="board"></div>
     </div>
   </div>
+
+  <div class="tray" id="tray"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2>遊戲結束</h2>
+    <p id="finalScoreText">場地已經放不下任何方塊了！</p>
+    <button class="pill" id="overlayRestart">再玩一次</button>
+  </div>
+</div>
 
 <script>
 (function(){
   "use strict";
 
   const SIZE = 8;
-  const COLORS = ["cube-white","cube-yellow","cube-red","cube-orange","cube-blue","cube-green"];
-  const COLOR_HEX = {
-    "cube-white":"#f4f6fb","cube-yellow":"#ffd400","cube-red":"#e6362a",
-    "cube-orange":"#ff8a1e","cube-blue":"#2166e0","cube-green":"#12a852"
-  };
-
-  // 所有形狀皆由 4 格組成，且不含旋轉版本以外的變化（放置時不可旋轉）
-  const SHAPES = [
-    [[0,0],[0,1],[0,2],[0,3]],          // I 橫
-    [[0,0],[1,0],[2,0],[3,0]],          // I 直
-    [[0,0],[0,1],[1,0],[1,1]],          // O 方塊（經典魔方 2x2 面）
-    [[0,0],[0,1],[0,2],[1,1]],          // T 上
-    [[0,1],[1,0],[1,1],[1,2]],          // T 下
-    [[0,0],[1,0],[2,0],[1,1]],          // T 左
-    [[0,1],[1,0],[1,1],[2,1]],          // T 右
-    [[0,1],[0,2],[1,0],[1,1]],          // S 橫
-    [[0,0],[1,0],[1,1],[2,1]],          // S 直
-    [[0,0],[0,1],[1,1],[1,2]],          // Z 橫
-    [[0,1],[1,0],[1,1],[2,0]],          // Z 直
-    [[0,0],[1,0],[2,0],[2,1]],          // L
-    [[0,0],[0,1],[0,2],[1,0]],          // L 橫
-    [[0,0],[0,1],[1,1],[2,1]],          // L 鏡
-    [[1,0],[1,1],[1,2],[0,2]],          // L 鏡橫
-    [[0,1],[1,1],[2,1],[2,0]],          // J
-    [[1,0],[1,1],[1,2],[0,0]],          // J 橫
-    [[0,0],[1,0],[2,0],[0,1]],          // J 鏡
-    [[0,0],[0,1],[0,2],[1,2]]           // J 鏡橫
-  ];
-
-  let board = [];          // 8x8, null 或 顏色字串
-  let trayPieces = [];     // [{shape, color, placed}]
-  let score = 0;
-  let best = 0;
-  let gameOver = false;
-  let audioCtx = null;
-
+  const COLORS = ["--c-red","--c-orange","--c-yellow","--c-green","--c-blue","--c-purple"];
   const boardEl = document.getElementById("board");
   const trayEl = document.getElementById("tray");
-  const scoreValEl = document.getElementById("scoreVal");
-  const bestValEl = document.getElementById("bestVal");
-  const ghostEl = document.getElementById("ghost");
-  const fxLayer = document.getElementById("fxLayer");
+  const scoreVal = document.getElementById("scoreVal");
+  const comboVal = document.getElementById("comboVal");
+  const toastEl = document.getElementById("toast");
   const overlayEl = document.getElementById("overlay");
-  const finalScoreEl = document.getElementById("finalScore");
+  const finalScoreText = document.getElementById("finalScoreText");
 
-  /* ---------------- 音效 (Web Audio 合成，無須外部檔案) ---------------- */
-  function ensureAudio(){
-    if(!audioCtx){
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if(audioCtx.state === "suspended") audioCtx.resume();
+  // ---------- shapes (each = 4 cells) ----------
+  const SHAPES = {
+    I: [[0,0],[0,1],[0,2],[0,3]],
+    O: [[0,0],[0,1],[1,0],[1,1]],
+    T: [[0,0],[0,1],[0,2],[1,1]],
+    S: [[0,1],[0,2],[1,0],[1,1]],
+    Z: [[0,0],[0,1],[1,1],[1,2]],
+    L: [[0,0],[1,0],[2,0],[2,1]],
+    J: [[0,1],[1,1],[2,1],[2,0]]
+  };
+  const SHAPE_KEYS = Object.keys(SHAPES);
+
+  function normalize(cells){
+    const minR = Math.min(...cells.map(c=>c[0]));
+    const minC = Math.min(...cells.map(c=>c[1]));
+    return cells.map(([r,c])=>[r-minR,c-minC]);
   }
-  function playTone(freq, dur, type, startDelay, gainPeak){
-    if(!audioCtx) return;
-    startDelay = startDelay || 0;
-    gainPeak = gainPeak === undefined ? 0.16 : gainPeak;
-    const t0 = audioCtx.currentTime + startDelay;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type || "sine";
+  function rotateCW(cells){
+    const maxR = Math.max(...cells.map(c=>c[0]));
+    return normalize(cells.map(([r,c])=>[c, maxR-r]));
+  }
+  function boundingBox(cells){
+    const maxR = Math.max(...cells.map(c=>c[0]));
+    const maxC = Math.max(...cells.map(c=>c[1]));
+    return {h:maxR+1, w:maxC+1};
+  }
+
+  // ---------- audio (cute synth, no external files) ----------
+  let actx = null;
+  function ac(){
+    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  function beep(freq, dur, type, vol, delay, glideTo){
+    const ctx = ac();
+    const t0 = ctx.currentTime + (delay||0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type||"sine";
     osc.frequency.setValueAtTime(freq, t0);
+    if(glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, t0+dur);
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(gainPeak, t0 + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain).connect(audioCtx.destination);
+    gain.gain.exponentialRampToValueAtTime(vol||0.2, t0+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    osc.connect(gain).connect(ctx.destination);
     osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
+    osc.stop(t0+dur+0.02);
   }
-  function sfxPlace(){ ensureAudio(); playTone(420, 0.10, "triangle", 0, 0.14); playTone(560, 0.08, "sine", 0.03, 0.09); }
-  function sfxInvalid(){ ensureAudio(); playTone(160, 0.14, "square", 0, 0.06); }
-  function sfxClearLine(comboIndex){
-    ensureAudio();
-    const base = 520 + comboIndex * 90;
-    const notes = [base, base*1.25, base*1.5, base*2];
-    notes.forEach((f,i)=> playTone(f, 0.16, "sine", i*0.045, 0.13));
+  function sfxPlace(){ beep(420,0.09,"sine",0.18,0,520); }
+  function sfxRotate(){ beep(680,0.06,"triangle",0.12,0,860); }
+  function sfxInvalid(){ beep(160,0.12,"sawtooth",0.10); }
+  function sfxClear(comboIdx){
+    const notes = [523.25,659.25,783.99,1046.5,1318.5];
+    for(let i=0;i<4+Math.min(comboIdx,2);i++){
+      beep(notes[i%notes.length]*(1+Math.floor(i/notes.length)*0.5), 0.16, "triangle", 0.16, i*0.06);
+    }
   }
   function sfxGameOver(){
-    ensureAudio();
-    [420,360,300,220].forEach((f,i)=> playTone(f, 0.28, "sine", i*0.11, 0.12));
+    [392,349.2,293.6,220].forEach((f,i)=>beep(f,0.22,"sine",0.16,i*0.16));
   }
 
-  /* ---------------- 視覺特效 ---------------- */
-  function burstAt(x, y, color, count){
-    const emojis = ["✨","⭐","💎","🌟"];
-    for(let i=0;i<(count||10);i++){
-      const s = document.createElement("div");
-      s.className = "spark";
-      s.textContent = Math.random() < 0.6 ? emojis[Math.floor(Math.random()*emojis.length)] : "";
-      if(!s.textContent){
-        s.style.width = "8px"; s.style.height="8px"; s.style.borderRadius="50%";
-        s.style.background = color || "#fff";
-        s.style.display = "block";
-      }
-      const angle = Math.random()*Math.PI*2;
-      const dist = 40 + Math.random()*70;
-      s.style.setProperty("--dx", (Math.cos(angle)*dist)+"px");
-      s.style.setProperty("--dy", (Math.sin(angle)*dist - 20)+"px");
-      s.style.setProperty("--rot", (Math.random()*360)+"deg");
-      s.style.setProperty("--dur", (0.55 + Math.random()*0.4)+"s");
-      s.style.left = x+"px"; s.style.top = y+"px";
-      fxLayer.appendChild(s);
-      s.addEventListener("animationend", ()=> s.remove());
-    }
-  }
-  function comboTextAt(x, y, text){
-    const el = document.createElement("div");
-    el.className = "combo-text";
-    el.textContent = text;
-    el.style.left = x+"px"; el.style.top = y+"px";
-    el.style.fontSize = "18px";
-    fxLayer.appendChild(el);
-    el.addEventListener("animationend", ()=> el.remove());
+  // ---------- state ----------
+  let grid = []; // grid[r][c] = colorVar or null
+  let score = 0;
+  let combo = 0;
+  let tray = [null,null,null]; // {shapeKey, cells, color, rotationIndex}
+  let dragState = null;
+
+  function newColor(){ return COLORS[Math.floor(Math.random()*COLORS.length)]; }
+  function fillFor(color){ return `linear-gradient(160deg, var(${color}), var(${color}-d) 100%)`; }
+  function newPiece(){
+    const key = SHAPE_KEYS[Math.floor(Math.random()*SHAPE_KEYS.length)];
+    return { cells: SHAPES[key].map(c=>c.slice()), color:newColor(), key };
   }
 
-  /* ---------------- 棋盤資料 ---------------- */
-  function emptyBoard(){
-    const b = [];
-    for(let r=0;r<SIZE;r++){ b.push(new Array(SIZE).fill(null)); }
-    return b;
+  function emptyGrid(){
+    const g = [];
+    for(let r=0;r<SIZE;r++){ g.push(new Array(SIZE).fill(null)); }
+    return g;
   }
 
-  function shapeBounds(shape){
-    let maxR=0, maxC=0;
-    shape.forEach(([r,c])=>{ if(r>maxR)maxR=r; if(c>maxC)maxC=c; });
-    return { h: maxR+1, w: maxC+1 };
-  }
-
-  function canPlaceAt(b, shape, anchorR, anchorC){
-    for(const [dr,dc] of shape){
-      const r = anchorR+dr, c = anchorC+dc;
-      if(r<0||r>=SIZE||c<0||c>=SIZE) return false;
-      if(b[r][c]) return false;
-    }
-    return true;
-  }
-
-  function hasAnyPlacement(b, shape){
-    const {h,w} = shapeBounds(shape);
-    for(let r=0; r<=SIZE-h; r++){
-      for(let c=0; c<=SIZE-w; c++){
-        if(canPlaceAt(b, shape, r, c)) return true;
-      }
-    }
-    return false;
-  }
-
-  function randomInitialBoard(){
-    const b = emptyBoard();
-    const rowCount = new Array(SIZE).fill(0);
-    const colCount = new Array(SIZE).fill(0);
+  function scatterInitialBlocks(){
+    const count = 6 + Math.floor(Math.random()*3); // 6~8 sparse single cells
     let placed = 0;
     let guard = 0;
-    while(placed < 9 && guard < 400){
+    while(placed < count && guard < 500){
       guard++;
       const r = Math.floor(Math.random()*SIZE);
       const c = Math.floor(Math.random()*SIZE);
-      if(b[r][c]) continue;
-      if(rowCount[r] >= 3 || colCount[c] >= 3) continue; // 避免起始就整排滿
-      b[r][c] = COLORS[Math.floor(Math.random()*COLORS.length)];
-      rowCount[r]++; colCount[c]++;
-      placed++;
-    }
-    return b;
-  }
-
-  function pickPieceForBoard(b){
-    const pool = SHAPES.slice();
-    // 洗牌
-    for(let i=pool.length-1;i>0;i--){
-      const j = Math.floor(Math.random()*(i+1));
-      [pool[i],pool[j]] = [pool[j],pool[i]];
-    }
-    for(const shape of pool){
-      if(hasAnyPlacement(b, shape)){
-        return { shape, color: COLORS[Math.floor(Math.random()*COLORS.length)] };
+      if(!grid[r][c]){
+        grid[r][c] = newColor();
+        placed++;
       }
     }
-    return null; // 理論上棋盤幾乎滿了才會發生
   }
 
-  function generateTray(){
-    // 依「目前棋盤狀態」各自保證可放置，確保三個方塊產生時框內必然有空間放入
-    const pieces = [];
-    for(let i=0;i<3;i++){
-      const p = pickPieceForBoard(board);
-      pieces.push(p ? { shape:p.shape, color:p.color, placed:false } : { shape: SHAPES[2], color: COLORS[0], placed:false, forced:true });
-    }
-    trayPieces = pieces;
-    renderTray();
-    checkTrayStillPlayable();
-  }
-
-  /* ---------------- 渲染：棋盤 ---------------- */
-  function renderBoard(){
+  // ---------- rendering ----------
+  function buildBoardDom(){
     boardEl.innerHTML = "";
     for(let r=0;r<SIZE;r++){
       for(let c=0;c<SIZE;c++){
@@ -482,347 +496,366 @@
         cell.className = "cell";
         cell.dataset.r = r;
         cell.dataset.c = c;
-        const color = board[r][c];
-        if(color){
-          cell.classList.add("filled");
-          cell.style.background = colorGradient(color);
-        }
         boardEl.appendChild(cell);
       }
     }
   }
-  function colorGradient(colorKey){
-    const hex = COLOR_HEX[colorKey];
-    return `linear-gradient(155deg, ${hex}, ${shade(hex,-18)})`;
-  }
-  function shade(hex, percent){
-    const n = parseInt(hex.slice(1),16);
-    let r = (n>>16)+percent, g=((n>>8)&0xff)+percent, b=(n&0xff)+percent;
-    r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
-    return "#" + [r,g,b].map(v=>v.toString(16).padStart(2,"0")).join("");
-  }
-  function updateCellVisual(r,c){
-    const cell = boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-    if(!cell) return;
-    const color = board[r][c];
-    if(color){ cell.classList.add("filled"); cell.style.background = colorGradient(color); }
-    else { cell.classList.remove("filled"); cell.style.background = ""; }
+  function cellEl(r,c){ return boardEl.children[r*SIZE+c]; }
+
+  function renderBoard(){
+    for(let r=0;r<SIZE;r++){
+      for(let c=0;c<SIZE;c++){
+        const el = cellEl(r,c);
+        el.classList.remove("preview-ok","preview-bad");
+        const gh = el.querySelector(".ghost-sticker");
+        if(gh) gh.remove();
+        const color = grid[r][c];
+        if(color){
+          el.classList.add("block");
+          if(!el.querySelector(".sticker")){
+            const s = document.createElement("div");
+            s.className = "sticker";
+            el.appendChild(s);
+          }
+          el.querySelector(".sticker").style.setProperty("--fill", fillFor(color));
+        } else {
+          el.classList.remove("block");
+          const s = el.querySelector(".sticker");
+          if(s) s.remove();
+        }
+      }
+    }
   }
 
-  /* ---------------- 渲染：方塊托盤 ---------------- */
   function renderTray(){
     trayEl.innerHTML = "";
-    trayPieces.forEach((piece, idx)=>{
+    tray.forEach((piece, idx)=>{
       const slot = document.createElement("div");
-      slot.className = "slot" + (piece.placed ? " empty" : "");
+      slot.className = "piece-slot" + (piece ? "" : " empty");
       slot.dataset.idx = idx;
-      if(!piece.placed){
-        const {h,w} = shapeBounds(piece.shape);
-        const grid = document.createElement("div");
-        grid.className = "mini-grid";
-        grid.style.gridTemplateColumns = `repeat(${w}, 1fr)`;
-        grid.style.gridTemplateRows = `repeat(${h}, 1fr)`;
-        const set = new Set(piece.shape.map(([r,c])=>r+","+c));
-        for(let r=0;r<h;r++){
-          for(let c=0;c<w;c++){
-            const mc = document.createElement("div");
-            mc.className = "mini-cell";
-            if(set.has(r+","+c)){
-              mc.classList.add("on");
-              mc.style.background = colorGradient(piece.color);
+      if(piece){
+        const box = boundingBox(piece.cells);
+        const pg = document.createElement("div");
+        pg.className = "piece-grid";
+        pg.style.gridTemplateColumns = `repeat(${box.w}, var(--tcell))`;
+        pg.style.gridTemplateRows = `repeat(${box.h}, var(--tcell))`;
+        const filledSet = new Set(piece.cells.map(([r,c])=>r+"_"+c));
+        for(let r=0;r<box.h;r++){
+          for(let c=0;c<box.w;c++){
+            const pc = document.createElement("div");
+            pc.className = "pcell" + (filledSet.has(r+"_"+c) ? " filled" : "");
+            if(filledSet.has(r+"_"+c)){
+              pc.style.setProperty("--fill", fillFor(piece.color));
             }
-            grid.appendChild(mc);
+            pg.appendChild(pc);
           }
         }
-        slot.appendChild(grid);
-        attachDrag(slot, idx);
+        slot.appendChild(pg);
+        const badge = document.createElement("div");
+        badge.className = "rotate-badge";
+        badge.textContent = "↻";
+        slot.appendChild(badge);
+        attachPieceEvents(slot, idx);
       }
       trayEl.appendChild(slot);
     });
   }
 
-  /* ---------------- 拖曳放置邏輯 ---------------- */
-  let dragState = null;
+  // ---------- game logic ----------
+  function canPlace(cells, originR, originC){
+    for(const [dr,dc] of cells){
+      const r = originR+dr, c = originC+dc;
+      if(r<0||r>=SIZE||c<0||c>=SIZE) return false;
+      if(grid[r][c]) return false;
+    }
+    return true;
+  }
 
-  function attachDrag(slot, idx){
+  function anyPlacementExists(piece){
+    for(let r=0;r<SIZE;r++){
+      for(let c=0;c<SIZE;c++){
+        if(canPlace(piece.cells, r, c)) return true;
+      }
+    }
+    return false;
+  }
+
+  function checkGameOver(){
+    const active = tray.filter(p=>p);
+    if(active.length===0) return false;
+    for(const p of active){
+      if(anyPlacementExists(p)) return false;
+    }
+    return true;
+  }
+
+  function placePiece(piece, originR, originC){
+    piece.cells.forEach(([dr,dc])=>{
+      grid[originR+dr][originC+dc] = piece.color;
+    });
+    score += piece.cells.length;
+    sfxPlace();
+    resolveLines();
+    renderBoard();
+    updateHud();
+  }
+
+  function resolveLines(){
+    const fullRows = [];
+    const fullCols = [];
+    for(let r=0;r<SIZE;r++){
+      if(grid[r].every(v=>v)) fullRows.push(r);
+    }
+    for(let c=0;c<SIZE;c++){
+      let full = true;
+      for(let r=0;r<SIZE;r++){ if(!grid[r][c]){ full=false; break; } }
+      if(full) fullCols.push(c);
+    }
+    const totalLines = fullRows.length + fullCols.length;
+    if(totalLines === 0){ combo = 0; return; }
+
+    combo += 1;
+    score += totalLines * 10 * combo;
+
+    const cellsToClear = new Set();
+    fullRows.forEach(r=>{ for(let c=0;c<SIZE;c++) cellsToClear.add(r+"_"+c); });
+    fullCols.forEach(c=>{ for(let r=0;r<SIZE;r++) cellsToClear.add(r+"_"+c); });
+
+    cellsToClear.forEach(key=>{
+      const [r,c] = key.split("_").map(Number);
+      spawnClearEffect(r,c);
+      grid[r][c] = null;
+    });
+    sfxClear(combo);
+    showToast(totalLines>1 ? `連消 x${totalLines}！` : "消除！");
+  }
+
+  function spawnClearEffect(r,c){
+    const el = cellEl(r,c);
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left+rect.width/2;
+    const cy = rect.top+rect.height/2;
+    el.classList.add("flash");
+    setTimeout(()=>el.classList.remove("flash"), 420);
+
+    // shockwave ring
+    const ring = document.createElement("div");
+    ring.className = "shock-ring";
+    ring.style.left = cx+"px";
+    ring.style.top = cy+"px";
+    document.body.appendChild(ring);
+    setTimeout(()=>ring.remove(), 520);
+
+    // spinning confetti chips in candy colors
+    const colorsPool = ["#ff8fab","#ffd23f","#8be08b","#8fc7ff","#c79bff","#ffffff","#ff9a3c"];
+    for(let i=0;i<8;i++){
+      const p = document.createElement("div");
+      p.className = "confetti";
+      const angle = Math.random()*Math.PI*2;
+      const dist = 24+Math.random()*34;
+      const size = 5+Math.random()*4;
+      p.style.setProperty("--fly", `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`);
+      p.style.setProperty("--spin", `${(Math.random()>0.5?1:-1)*(180+Math.random()*260)}deg`);
+      p.style.width = size+"px";
+      p.style.height = (size*0.7)+"px";
+      p.style.left = cx+"px";
+      p.style.top = cy+"px";
+      p.style.background = colorsPool[Math.floor(Math.random()*colorsPool.length)];
+      document.body.appendChild(p);
+      setTimeout(()=>p.remove(), 750);
+    }
+    // sparkle star
+    const star = document.createElement("div");
+    star.className = "star";
+    star.textContent = Math.random()>0.5 ? "✨" : "⭐";
+    star.style.left = (cx-8)+"px";
+    star.style.top = (cy-8)+"px";
+    document.body.appendChild(star);
+    setTimeout(()=>star.remove(), 600);
+  }
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toastEl.classList.remove("show"), 900);
+  }
+
+  function updateHud(){
+    scoreVal.textContent = score;
+    comboVal.textContent = combo;
+  }
+
+  function refillTrayIfNeeded(){
+    if(tray.every(p=>p===null)){
+      tray = [newPiece(), newPiece(), newPiece()];
+      renderTray();
+    }
+  }
+
+  function afterPieceUsed(idx){
+    tray[idx] = null;
+    renderTray();
+    refillTrayIfNeeded();
+    if(checkGameOver()){
+      setTimeout(()=>{
+        sfxGameOver();
+        finalScoreText.textContent = `最終分數：${score} 分，再試一次看看能不能更高！`;
+        overlayEl.classList.add("show");
+      }, 300);
+    }
+  }
+
+  // ---------- piece interactions (rotate / drag) ----------
+  function attachPieceEvents(slot, idx){
+    let pointerDownPos = null;
+    let dragStarted = false;
+
     slot.addEventListener("pointerdown", (e)=>{
-      if(gameOver) return;
-      const piece = trayPieces[idx];
-      if(!piece || piece.placed) return;
-      ensureAudio();
-      e.preventDefault();
-      const boardRect = boardEl.getBoundingClientRect();
-      const {h,w} = shapeBounds(piece.shape);
-      dragState = {
-        idx, piece, boardRect, h, w,
-        pointerType: e.pointerType,
-        lastAnchor: null,
-        lastValid: false
+      ac();
+      pointerDownPos = {x:e.clientX, y:e.clientY};
+      dragStarted = false;
+      slot.setPointerCapture(e.pointerId);
+
+      const move = (ev)=>{
+        const dx = ev.clientX - pointerDownPos.x;
+        const dy = ev.clientY - pointerDownPos.y;
+        if(!dragStarted && Math.hypot(dx,dy) > 8){
+          dragStarted = true;
+          startDrag(idx, ev);
+        }
+        if(dragStarted){ updateDrag(ev); }
       };
-      slot.classList.add("dragging-src");
-      buildGhost(piece);
-      moveGhost(e.clientX, e.clientY);
-      document.addEventListener("pointermove", onPointerMove);
-      document.addEventListener("pointerup", onPointerUp, { once:true });
+      const up = (ev)=>{
+        slot.releasePointerCapture(e.pointerId);
+        slot.removeEventListener("pointermove", move);
+        slot.removeEventListener("pointerup", up);
+        if(dragStarted){
+          endDrag(ev);
+        } else {
+          rotatePiece(idx);
+        }
+      };
+      slot.addEventListener("pointermove", move);
+      slot.addEventListener("pointerup", up);
     });
   }
 
-  function buildGhost(piece){
-    const {h,w} = shapeBounds(piece.shape);
-    ghostEl.innerHTML = "";
-    ghostEl.style.gridTemplateColumns = `repeat(${w}, var(--cell-size))`;
-    ghostEl.style.gridTemplateRows = `repeat(${h}, var(--cell-size))`;
-    const set = new Set(piece.shape.map(([r,c])=>r+","+c));
-    for(let r=0;r<h;r++){
-      for(let c=0;c<w;c++){
-        const gc = document.createElement("div");
-        gc.className = "gcell";
-        if(set.has(r+","+c)){
-          gc.classList.add("on");
-          gc.style.background = colorGradient(piece.color);
+  function rotatePiece(idx){
+    const piece = tray[idx];
+    if(!piece) return;
+    piece.cells = rotateCW(piece.cells);
+    sfxRotate();
+    renderTray();
+  }
+
+  let floatingEl = null;
+  function startDrag(idx, ev){
+    const piece = tray[idx];
+    if(!piece) return;
+    dragState = { idx, piece, box: boundingBox(piece.cells) };
+
+    floatingEl = document.createElement("div");
+    floatingEl.className = "dragging-piece";
+    const cellPx = getComputedStyle(document.documentElement).getPropertyValue("--cell").trim();
+    floatingEl.style.gridTemplateColumns = `repeat(${dragState.box.w}, ${cellPx})`;
+    floatingEl.style.gridTemplateRows = `repeat(${dragState.box.h}, ${cellPx})`;
+    const filledSet = new Set(piece.cells.map(([r,c])=>r+"_"+c));
+    for(let r=0;r<dragState.box.h;r++){
+      for(let c=0;c<dragState.box.w;c++){
+        const pc = document.createElement("div");
+        pc.className = "pcell" + (filledSet.has(r+"_"+c)?" filled":"");
+        if(filledSet.has(r+"_"+c)){
+          pc.style.setProperty("--fill", fillFor(piece.color));
         }
-        ghostEl.appendChild(gc);
+        floatingEl.appendChild(pc);
       }
     }
-    ghostEl.style.opacity = "1";
+    document.body.appendChild(floatingEl);
+    const cellSize = parseFloat(cellPx);
+    floatingEl.style.width = (cellSize*dragState.box.w)+"px";
+    floatingEl.style.height = (cellSize*dragState.box.h)+"px";
+    updateDrag(ev);
+
+    const slot = trayEl.querySelector(`.piece-slot[data-idx="${idx}"]`);
+    if(slot) slot.style.opacity = ".35";
   }
 
-  function moveGhost(clientX, clientY){
-    const liftY = dragState.pointerType === "touch" ? 96 : 34;
-    const cellPx = boardCellPx();
-    const offsetX = (dragState.w * (cellPx+3)) / 2;
-    const offsetY = (dragState.h * (cellPx+3)) / 2;
-    ghostEl.style.transform = `translate(${clientX - offsetX}px, ${clientY - liftY - offsetY}px)`;
+  function boardCellSize(){
+    const rect = boardEl.getBoundingClientRect();
+    return rect.width/SIZE;
   }
 
-  function boardCellPx(){
-    return boardEl.clientWidth / SIZE - 1; // 近似值，含 gap
-  }
+  function updateDrag(ev){
+    if(!dragState) return;
+    const cellSize = boardCellSize();
+    const w = dragState.box.w, h = dragState.box.h;
+    floatingEl.style.left = (ev.clientX - (cellSize*w)/2)+"px";
+    floatingEl.style.top = (ev.clientY - (cellSize*h)/2 - 60)+"px";
 
-  function computeAnchor(clientX, clientY){
-    const liftY = dragState.pointerType === "touch" ? 96 : 34;
-    const rect = dragState.boardRect;
-    const cellSize = rect.width / SIZE;
-    const px = clientX - rect.left;
-    const py = (clientY - liftY) - rect.top;
-    let col = Math.floor(px / cellSize) - Math.floor((dragState.w-1)/2);
-    let row = Math.floor(py / cellSize) - Math.floor((dragState.h-1)/2);
-    row = Math.max(0, Math.min(SIZE - dragState.h, row));
-    col = Math.max(0, Math.min(SIZE - dragState.w, col));
-    return { row, col };
+    const rect = boardEl.getBoundingClientRect();
+    const localX = ev.clientX - rect.left;
+    const localY = (ev.clientY - 60) - rect.top;
+    const trueOriginC = Math.round(localX/cellSize - w/2);
+    const trueOriginR = Math.round(localY/cellSize - h/2);
+
+    clearPreview();
+    dragState.previewOrigin = {r:trueOriginR, c:trueOriginC};
+    const valid = canPlace(dragState.piece.cells, trueOriginR, trueOriginC);
+    dragState.previewValid = valid;
+    dragState.piece.cells.forEach(([dr,dc])=>{
+      const r = trueOriginR+dr, c = trueOriginC+dc;
+      if(r>=0&&r<SIZE&&c>=0&&c<SIZE){
+        const el = cellEl(r,c);
+        el.classList.add(valid?"preview-ok":"preview-bad");
+        const gh = document.createElement("div");
+        gh.className = "ghost-sticker";
+        el.appendChild(gh);
+      }
+    });
   }
 
   function clearPreview(){
-    boardEl.querySelectorAll(".preview-valid,.preview-invalid").forEach(el=>{
-      el.classList.remove("preview-valid","preview-invalid");
+    document.querySelectorAll(".preview-ok,.preview-bad").forEach(el=>{
+      el.classList.remove("preview-ok","preview-bad");
+      const gh = el.querySelector(".ghost-sticker");
+      if(gh) gh.remove();
     });
   }
 
-  function showPreview(anchor){
-    clearPreview();
-    const valid = canPlaceAt(board, dragState.piece.shape, anchor.row, anchor.col);
-    dragState.lastAnchor = anchor;
-    dragState.lastValid = valid;
-    dragState.piece.shape.forEach(([dr,dc])=>{
-      const r = anchor.row+dr, c = anchor.col+dc;
-      if(r>=0&&r<SIZE&&c>=0&&c<SIZE){
-        const cell = boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-        if(cell) cell.classList.add(valid ? "preview-valid" : "preview-invalid");
-      }
-    });
-  }
-
-  function onPointerMove(e){
+  function endDrag(ev){
     if(!dragState) return;
-    moveGhost(e.clientX, e.clientY);
-    const inBoardX = e.clientX >= dragState.boardRect.left - 20 && e.clientX <= dragState.boardRect.right + 20;
-    const inBoardY = e.clientY >= dragState.boardRect.top - 120 && e.clientY <= dragState.boardRect.bottom + 20;
-    if(inBoardX && inBoardY){
-      const anchor = computeAnchor(e.clientX, e.clientY);
-      showPreview(anchor);
-    } else {
-      clearPreview();
-      dragState.lastAnchor = null;
-    }
-  }
-
-  function onPointerUp(e){
-    document.removeEventListener("pointermove", onPointerMove);
-    if(!dragState) return;
-    const { idx, piece, lastAnchor, lastValid } = dragState;
-    ghostEl.style.opacity = "0";
-    ghostEl.style.transform = "translate(-1000px,-1000px)";
+    const { idx, piece, previewOrigin, previewValid } = dragState;
     clearPreview();
-    const slot = trayEl.querySelector(`.slot[data-idx="${idx}"]`);
-    if(slot) slot.classList.remove("dragging-src");
+    if(floatingEl){ floatingEl.remove(); floatingEl=null; }
+    const slot = trayEl.querySelector(`.piece-slot[data-idx="${idx}"]`);
+    if(slot) slot.style.opacity = "1";
 
-    if(lastAnchor && lastValid){
-      placePiece(idx, lastAnchor.row, lastAnchor.col);
+    if(previewValid && previewOrigin){
+      placePiece(piece, previewOrigin.r, previewOrigin.c);
+      afterPieceUsed(idx);
     } else {
-      if(slot){ slot.classList.add("shake"); setTimeout(()=> slot.classList.remove("shake"), 350); }
-      if(lastAnchor) sfxInvalid();
+      sfxInvalid();
     }
     dragState = null;
   }
 
-  /* ---------------- 放置與消除 ---------------- */
-  function placePiece(idx, anchorR, anchorC){
-    const piece = trayPieces[idx];
-    if(!piece || piece.placed) return;
-
-    piece.shape.forEach(([dr,dc])=>{
-      const r = anchorR+dr, c = anchorC+dc;
-      board[r][c] = piece.color;
-      updateCellVisual(r,c);
-    });
-    piece.placed = true;
-    score += piece.shape.length;
-    updateScore();
-    sfxPlace();
-    renderTray();
-
-    // 找出滿排/滿列
-    const fullRows = [];
-    const fullCols = [];
-    for(let r=0;r<SIZE;r++){ if(board[r].every(v=>v)) fullRows.push(r); }
-    for(let c=0;c<SIZE;c++){ let full=true; for(let r=0;r<SIZE;r++){ if(!board[r][c]){ full=false; break; } } if(full) fullCols.push(c); }
-
-    if(fullRows.length || fullCols.length){
-      clearLines(fullRows, fullCols);
-    } else {
-      afterMoveCheck();
-    }
-  }
-
-  function clearLines(fullRows, fullCols){
-    const cellsToClear = new Set();
-    fullRows.forEach(r=>{ for(let c=0;c<SIZE;c++) cellsToClear.add(r+","+c); });
-    fullCols.forEach(c=>{ for(let r=0;r<SIZE;r++) cellsToClear.add(r+","+c); });
-
-    const boardRect = boardEl.getBoundingClientRect();
-    let sparkIndex = 0;
-    cellsToClear.forEach(key=>{
-      const [r,c] = key.split(",").map(Number);
-      const cellEl = boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-      if(cellEl){
-        cellEl.classList.add("clearing");
-        const rect = cellEl.getBoundingClientRect();
-        const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
-        burstAt(cx, cy, COLOR_HEX[board[r][c]] || "#fff", 6);
-        sparkIndex++;
-      }
-    });
-
-    const lineCount = fullRows.length + fullCols.length;
-    const comboBonus = lineCount * 10 + (lineCount>1 ? lineCount*20 : 0);
-    score += comboBonus;
-    updateScore();
-    sfxClearLine(Math.min(lineCount,4));
-
-    const labels = ["Nice!","Sweet!","Great!","超讚組合!"];
-    const label = lineCount>=3 ? labels[3] : labels[lineCount-1] || "Nice!";
-    comboTextAt(boardRect.left + boardRect.width/2 - 30, boardRect.top + boardRect.height/2, `${label} +${comboBonus}`);
-
-    setTimeout(()=>{
-      cellsToClear.forEach(key=>{
-        const [r,c] = key.split(",").map(Number);
-        board[r][c] = null;
-      });
-      renderBoard();
-      afterMoveCheck();
-    }, 360);
-  }
-
-  function afterMoveCheck(){
-    if(best < score){ best = score; updateScore(); }
-
-    const remaining = trayPieces.filter(p=>!p.placed);
-    if(remaining.length === 0){
-      generateTray();
-      return;
-    }
-    checkTrayStillPlayable();
-  }
-
-  function checkTrayStillPlayable(){
-    const remaining = trayPieces.filter(p=>!p.placed);
-    const stillOk = remaining.every(p=> hasAnyPlacement(board, p.shape));
-    if(!stillOk){
-      triggerGameOver();
-    }
-  }
-
-  function updateScore(){
-    scoreValEl.textContent = score;
-    bestValEl.textContent = Math.max(best, score);
-  }
-
-  function triggerGameOver(){
-    if(gameOver) return;
-    gameOver = true;
-    sfxGameOver();
-    finalScoreEl.textContent = score;
-    overlayEl.classList.add("show");
-  }
-
-  /* ---------------- 點擊備援（無拖曳也能玩）---------------- */
-  let selectedIdx = null;
-  trayEl.addEventListener("click", (e)=>{
-    const slot = e.target.closest(".slot");
-    if(!slot || gameOver) return;
-    const idx = Number(slot.dataset.idx);
-    const piece = trayPieces[idx];
-    if(!piece || piece.placed) return;
-    ensureAudio();
-    if(selectedIdx === idx){
-      selectedIdx = null;
-    } else {
-      selectedIdx = idx;
-    }
-    trayEl.querySelectorAll(".slot").forEach(s=> s.classList.remove("selected"));
-    if(selectedIdx !== null){
-      const s = trayEl.querySelector(`.slot[data-idx="${selectedIdx}"]`);
-      if(s) s.classList.add("selected");
-    }
-  });
-
-  boardEl.addEventListener("click", (e)=>{
-    if(selectedIdx === null || gameOver) return;
-    const cellEl = e.target.closest(".cell");
-    if(!cellEl) return;
-    const piece = trayPieces[selectedIdx];
-    if(!piece || piece.placed) return;
-    const r = Number(cellEl.dataset.r), c = Number(cellEl.dataset.c);
-    const {h,w} = shapeBounds(piece.shape);
-    let anchorR = Math.max(0, Math.min(SIZE-h, r - Math.floor((h-1)/2)));
-    let anchorC = Math.max(0, Math.min(SIZE-w, c - Math.floor((w-1)/2)));
-    if(canPlaceAt(board, piece.shape, anchorR, anchorC)){
-      const idx = selectedIdx;
-      selectedIdx = null;
-      placePiece(idx, anchorR, anchorC);
-    } else {
-      sfxInvalid();
-      const slotEl = trayEl.querySelector(`.slot[data-idx="${selectedIdx}"]`);
-      if(slotEl){ slotEl.classList.add("shake"); setTimeout(()=> slotEl.classList.remove("shake"), 350); }
-    }
-  });
-
-  /* ---------------- 開始 / 重新開始 ---------------- */
+  // ---------- init / restart ----------
   function startGame(){
-    board = randomInitialBoard();
+    grid = emptyGrid();
+    scatterInitialBlocks();
     score = 0;
-    gameOver = false;
-    selectedIdx = null;
+    combo = 0;
+    tray = [newPiece(), newPiece(), newPiece()];
     overlayEl.classList.remove("show");
-    updateScore();
+    buildBoardDom();
     renderBoard();
-    generateTray();
+    renderTray();
+    updateHud();
   }
 
   document.getElementById("restartBtn").addEventListener("click", startGame);
-  document.getElementById("retryBtn").addEventListener("click", startGame);
-
-  window.addEventListener("resize", ()=>{ /* CSS 已用 clamp/vmin 自適應 */ });
+  document.getElementById("overlayRestart").addEventListener("click", startGame);
 
   startGame();
 })();
